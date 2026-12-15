@@ -70,10 +70,16 @@ def _record(entry):
             fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
-def ni_raise(surface, op, *, kind="kernel", cls="", reason="", hint="", hf_file_sha="", detail=""):
-    """Record and raise the structured not-implemented signal. Always raises."""
+def ni_raise(surface, op, *, kind="kernel", cls="", reason="", hint="", hf_file_sha="", detail="", attach=None):
+    """Record and raise the structured not-implemented signal. Always raises.
+
+    attach: optional adapter plan (adapter_plan.derive output) carried ON the
+    exception as `.adapter_plan` — the decline that tells the user what to
+    BUILD, not only what failed (operator goal 2026-12-15)."""
     exc = ShimNotImplemented(surface, op, kind=kind, cls=cls, reason=reason,
                              hint=hint, hf_file_sha=hf_file_sha, detail=detail)
+    if attach is not None:
+        exc.adapter_plan = attach
     _record({"surface": exc.surface, "op": exc.op, "kind": exc.kind, "cls": exc.cls,
              "reason": exc.reason, "hint": exc.hint, "hf_file_sha": exc.hf_file_sha,
              "detail": exc.detail, "mode": mode()})

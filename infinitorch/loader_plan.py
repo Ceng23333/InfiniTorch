@@ -89,6 +89,13 @@ def loader_rules_from_config(cfg, include_moe=False):
     return rules
 
 
+def union_rules():
+    """dense + MoE rows regardless of any config — the ADAPTER-PLAN
+    vocabulary (adapter_plan.derive classifies any checkpoint against EVERY
+    implemented family so a decline enumerates the full known surface)."""
+    return _dense_rules() + _moe_rules()
+
+
 def classify_keys(keys, rules):
     """Classify checkpoint keys. Returns (mapped, unmapped) where mapped is
     {key: LoadRule} (FIRST match wins — order the table most-specific first)
@@ -128,3 +135,53 @@ def verify_policy(n_shard_tensors):
     stride = max(1, (n_shard_tensors + VERIFY_EXHAUSTIVE_MAX - 1)
                  // VERIFY_EXHAUSTIVE_MAX)
     return "strided", stride
+
+
+def ni_decline_unmapped(unmapped, *, model_dir=None, cfg=None):
+    """The loader-gate fail-closed AS the structured NI signal (DEC-M3).
+
+    classify_keys' unmapped classes ARE the ni op vocabulary (the same class
+    names serve_surface_decline prints). One ledger row per class, then
+    ShimNotImplemented raised on the dominant class — the decline stays
+    fail-closed and gains the ledger record + its own development pointer
+    (the missing loader_plan rows; for the quant-scale family, the vendor
+    quantized-GEMM ask = the DEC-M3 blocker).
+
+    model_dir/cfg: when given, the exception carries `.adapter_plan`
+    (adapter_plan.derive) — the full adapting plan, not only the counts
+    (operator goal 2026-12-15: derive the work order from the exception)."""
+    import json as _json
+    from infinitorch.ni import ni_raise, record
+    total = sum(len(v) for v in unmapped.values())
+    classes = sorted(unmapped, key=lambda c: (-len(unmapped[c]), c))
+    scale_like = any(k.endswith(("weight_scale", "weight_scale_inv", "scales"))
+                     for keys in unmapped.values() for k in keys)
+    reason = ("%d checkpoint keys match no loader rule — fail-closed at the "
+              "loader gate" % total)
+    if scale_like:
+        reason += ("; quant-scale keys present: the DEC-M3 int8 loader row "
+                   "and the vendor W8A16/W8A8 GEMM exposure are the open gates")
+    hint = ("extend infinitorch/loader_plan.py rules to consume the unmapped "
+            "classes (DEC-M3: per-expert/per-channel int8 scale keys ride the "
+            "W8 row); the int8 serving surface is the vendor ask "
+            "(profile/wd_handoff_dec_m3/) — never hand-build the kernel (R-G)")
+    detail = _json.dumps({c: len(unmapped[c]) for c in classes})
+    for cls in classes[1:]:
+        record("loader", cls, kind="feature", reason=reason, hint=hint,
+               detail=detail)
+    sample = sorted(unmapped[classes[0]])[:4]
+    plan = None
+    if model_dir is not None:
+        try:
+            from infinitorch.adapter_plan import derive
+            plan = derive(model_dir, cfg, kind=None, recognized=True,
+                          pre_unmapped=unmapped)
+            detail = (detail + " sample=" + _json.dumps(sample))[:1200] \
+                + " adapter_plan=on-exception(.adapter_plan)"
+        except Exception as e:      # the decline must never lose to the plan
+            detail = (detail + " sample=" + _json.dumps(sample))[:1500] \
+                + " adapter_plan_error=%r" % (e,)
+    else:
+        detail = (detail + " sample=" + _json.dumps(sample))[:1500]
+    ni_raise("loader", classes[0], kind="feature", reason=reason, hint=hint,
+             detail=detail, attach=plan)

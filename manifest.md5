@@ -1,9 +1,12 @@
+9f40bfd5ebe9b92d4bb3c0e42434cbdb9edb8470  README.md
 62556a7276a8c8666f2770679d4faf96c6c4b09f  infinitorch/__init__.py
+f4147e49567823b1033c5cd2d3628276917eff7a  infinitorch/adapter_plan.py
 f648d126052c4bec98a0991ca048867f87326bdc  infinitorch/backends/__init__.py
 fe8aeeedfac20353d98352aa8ba44f7aca712ebc  infinitorch/backends/captured_tp.py
 a45df90bb79d89d847c6c2ab4025a1c72f281c2d  infinitorch/cuda.py
 4b4a1ac1b58f51e36f135201f6df434f23d755b3  infinitorch/device.py
 e8877951de59b9f3e5776674b14945b881b6ddfa  infinitorch/dist.py
+148c1c9cb474d34d57b583ec615c586f1e26c64b  infinitorch/dist_plan.py
 492a3f2ebe0e0ed5cd8eaf1fbf97015eb21665f5  infinitorch/dtype.py
 583687963cf98a5f29f4856f1e4b57025993f251  infinitorch/hf/__init__.py
 f408a2df0d52517943e88ca58f3e3cf94d95f7fd  infinitorch/hf/models/__init__.py
@@ -13,13 +16,17 @@ c75aa62139f73c6624130b79ac2ad3cdf7f10ea7  infinitorch/hf/models/__pycache__/qwen
 3d7112f0b902d7fd8168cd9ff7bd1174db934155  infinitorch/hf/models/qwen3.py
 8a332d4bd05e9950a6f48ade91b0d882036ac9dc  infinitorch/hf/models/qwen3_moe.py
 4dd26156dc35c5e4b758aca4faf95f9bac5ce8f8  infinitorch/hf/plan.py
+347b3ce30283774ef3ab5b8c38f48054e4c3ea25  infinitorch/hf/registry.py
+ea4629474c5e0e3015ae5d1c21f35f5eb973afa0  infinitorch/loader_plan.py
 41da84254be299d56f0208403f222d8c87a4b961  infinitorch/memory/__init__.py
 98e927c69d3ffe0e756308035559b57ea595d90b  infinitorch/memory/__pycache__/__init__.cpython-310.pyc
 8d5c87750d507aec0efd2130fe63207377c2615a  infinitorch/memory/__pycache__/arena.cpython-310.pyc
 c1cefe6c97538d5b760a630192c4c4db6d5d0230  infinitorch/memory/__pycache__/static_cache.cpython-310.pyc
 d3d520c2ff98be81186c2647687b8bb484a3f1f5  infinitorch/memory/arena.py
+c1c4ef6839e0ddb2e7ee8504e0ef571daa5d1573  infinitorch/memory/cache_schema.py
 c7c7f780fe4a2c6b644832fa40a870044adfc2b8  infinitorch/memory/static_cache.py
-a887108098e0296a077f1014376996b1f963ece7  infinitorch/ni.py
+ad2ff09e38a53206b251e2c53fa7d4a17f480e62  infinitorch/moe.py
+865345386f48538029059c9215af3afa87d90b67  infinitorch/ni.py
 094ab97c6530db9d1310ae3c847371dca96faec2  infinitorch/nn/__init__.py
 b4d45d9078e3c8b5672f5a825ae5d2b40321e848  infinitorch/nn/__pycache__/__init__.cpython-310.pyc
 0c9ca9b2b32a5a6fcf9d381680e7ccd645ade59d  infinitorch/nn/__pycache__/functional.cpython-310.pyc
@@ -40,3 +47,5 @@ b708f5db7d980f62febc06094f3afa6174a16480  infinitorch/services/graph/__pycache__
 ce85dc5003fdccf84c8a406e5cdc83068619ba17  infinitorch/services/graph/qwen3.py
 8f6a2b7420365f58d135eb5a435d904398fcc184  infinitorch/teardown_guard.py
 f94d22e7797105bdac1a26a11a92e813e4638d52  infinitorch/tensor.py
+45f840e48d436b6b4d4832f856fc5c4569d0b2c8  tests/adapter_plan_probe.py
+b7772cd734e524d9908243112ddcd7fbf4cb95c9  tests/adapter_plan_proofs.py

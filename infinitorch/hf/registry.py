@@ -19,6 +19,7 @@ import json
 import os
 
 from ..ni import ni_raise
+from ..adapter_plan import derive as adapter_derive   # torch-free
 from ..dist_plan import tp_plan_from_config          # torch-free
 from ..loader_plan import loader_rules_from_config   # torch-free
 from ..memory.cache_schema import cache_schema_from_config  # torch-free
@@ -117,12 +118,54 @@ def resolve(model_dir):
     moe = _is_moe(cfg)
     kind = "qwen3_moe" if moe else ("qwen3" if mt == "qwen3" else None)
     if kind is None:
+        if mt == "deepseek_v4":
+            # DEC-M4 phase (checkpoint staged, grammar audited —
+            # profile/dec_m4_phase_start.json): RECOGNIZED, no serving
+            # surface yet. The decline names the phase + the reference set
+            # and carries the adapting plan (operator goal 2026-12-15).
+            plan = adapter_derive(model_dir, cfg, kind="deepseek_v4",
+                                  recognized=True)
+            ni_raise("registry", "deepseek_v4", kind="feature",
+                     reason="deepseek_v4 is RECOGNIZED (DEC-M4 phase) but "
+                            "has no implemented serving surface: the "
+                            "flashMLA sparse decode + indexer + compressor "
+                            "kernels and the W8A8 quant path are the "
+                            "open gates",
+                     hint="the cache-face schema is DECLARED "
+                          "(memory/cache_schema.dsv4_* formulas == the "
+                          "native allocate_kv_cache_tensors implementation "
+                          "b6350a36e4125f3a); the plan template derives "
+                          "from the native model implementation "
+                          "(dsv4-graphfix/csrc/models/deepseek_v4/, "
+                          "sha-pinned in the phase-start audit)",
+                     detail=f"architectures={cfg.get('architectures')} "
+                            f"layers={cfg.get('num_hidden_layers')} "
+                            f"experts={cfg.get('n_routed_experts')}+"
+                            f"{cfg.get('n_shared_experts')} shared, "
+                            f"topk={cfg.get('num_experts_per_tok')} "
+                            f"adapter_plan=on-exception(.adapter_plan)",
+                     attach=plan)
+        # Brand-new architecture: the decline CARRIES ITS ADAPTER PLAN —
+        # config facts, checkpoint key-space classification vs the union
+        # vocabulary, seam-by-seam gate status, and the ordered action
+        # ladder (operator goal 2026-12-15: derive the work order from the
+        # exception itself).
+        plan = adapter_derive(model_dir, cfg, kind=mt or "unknown",
+                              recognized=False)
+        scan = plan.get("checkpoint") or {}
         ni_raise("registry", mt or "unknown", kind="feature",
                  reason=f"model_type {mt!r} has no implemented shim bundle",
-                 hint="implemented kinds: %s; the serving engine declines "
-                      "via serve_surface_decline with the per-key report"
+                 hint="implemented kinds: %s; the decline carries "
+                      "exc.adapter_plan — the key-space classification and "
+                      "the ordered adaptation ladder (Gate A first)"
                       % ", ".join(sorted(_TEMPLATES)),
-                 detail=f"architectures={cfg.get('architectures')}")
+                 detail=f"architectures={cfg.get('architectures')} "
+                        f"keys={scan.get('keys')} "
+                        f"mapped={scan.get('mapped')} "
+                        f"unmapped_classes="
+                        f"{list((scan.get('unmapped_classes') or {}).keys())} "
+                        f"adapter_plan=on-exception(.adapter_plan)",
+                 attach=plan)
     # required config fields for the plan tables — fail STRUCTURED here
     # (never a TypeError deep in dist_plan on a malformed checkpoint)
     missing = [k for k in ("hidden_size", "intermediate_size",
@@ -134,5 +177,7 @@ def resolve(model_dir):
                  hint="the TP plan table derives every shard decision from "
                       "these; a config without them is not a servable "
                       "checkpoint of this kind",
-                 detail=model_dir)
+                 detail=model_dir,
+                 attach=adapter_derive(model_dir, cfg, kind=kind,
+                                       recognized=True))
     return ModelBundle(kind, model_dir, cfg)
